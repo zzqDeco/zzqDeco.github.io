@@ -23,7 +23,7 @@ draft: false
 
 对于大多数现代 Web 服务、SaaS 与内部平台，默认起点应当是 **Trunk-Based Development** 或 **GitHub Flow**。这两套模型将长期分支压缩到最少，倒逼团队投资自动化测试、持续集成、小步提交和快速回滚。
 
-当代码合入主干后还需要依次推进 `test`、`staging`、`pre-prod`、`prod` 等多级环境时，**GitLab Flow** 更贴合真实部署链路——它把“代码完成开发集成”和“代码部署到特定环境”显式解耦。若团队需要保留 `release` / `hotfix` 的版本隔离语义，又希望省去同时维护 `main` 与 `develop` 两条永久分支的开销，**OneFlow** 是比 Git Flow 更轻量的折中方案。只有当产品确实存在多稳定版本并行维护、固定发版列车或复杂补丁回port需求时，才值得承担 **Git Flow** 的高昂分支维护成本。
+当代码合入主干后还需要依次推进 `test`、`staging`、`pre-prod`、`prod` 等多级环境时，**GitLab Flow** 更贴合真实部署链路——它把“代码完成开发集成”和“代码部署到特定环境”显式解耦。若团队需要保留 `release` / `hotfix` 的版本隔离语义，又希望省去同时维护 `main` 与 `develop` 两条永久分支的开销，**OneFlow** 是比 Git Flow 更轻量的折中方案。只有当产品确实存在多稳定版本并行维护、固定发版列车或复杂补丁回迁需求时，才值得承担 **Git Flow** 的高昂分支维护成本。
 
 ## 五种主流模型横向对比
 
@@ -117,7 +117,7 @@ Git Flow 通过一套严密的分支角色分工来管理软件生命周期：
 ## 参考资料
 
 - [GitHub Docs: GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow)
-- [GitLab Docs: GitLab flow](https://docs.gitlab.com/topics/version_control/gitlab_flow/)
+- [GitLab: What is GitLab Flow?](https://about.gitlab.com/topics/version-control/what-is-gitlab-flow/)
 - [End of Line Blog: OneFlow](https://www.endoflineblog.com/oneflow-a-git-branching-model-and-workflow)
 - [Trunk-Based Development](https://trunkbaseddevelopment.com/)
 - [A successful Git branching model](https://nvie.com/posts/a-successful-git-branching-model/)
