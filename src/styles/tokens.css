@@ -62,10 +62,10 @@
   --w-shell: 1380px;
   --w-reading: 760px;
 
-  /* sticky 偏移基准：约等于 sticky header（.site-header，见 layout.css）的高度，
-     数值沿用旧硬编码按实测校准（与 header 真高有约 5–19px 余量差异，勿当真高使用）。
-     header 布局变化时必须同步校准这里；三处 sticky 定位（.inspector-panel /
-     .archive-month-label / .toc-panel 的 --toc-sticky-top）都由它推导。 */
+  /* sticky 偏移基准：约等于 sticky header（.site-header，见 layout.css）的高度（含少量余量）。
+     header 在所有宽度下都保持单行，因此只有这一个值；header 布局变化时必须同步校准。
+     三处 sticky 定位（.inspector-panel / .archive-month-label / .toc-panel 的 --toc-sticky-top）
+     与文章标题锚点的 scroll-margin-top 都由它推导。 */
   --header-offset: 3.7rem; /* 单行 header 高度的校准值 */
 
   /* 可交互元素的统一过渡（issue #18 阶段三）：颜色/边框/背景/transform 各 160ms。
@@ -104,17 +104,8 @@
   --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
-/* 980px 断点下 header 折为两行（见 layout.css 中 .titlebar / .header-nav 的 980px 覆盖），
-   720px 断点下 .header-tools 进一步折为第三行，sticky 偏移基准按实际行数分两档校准 */
-@media (max-width: 980px) {
-  :root {
-    --header-offset: 6.6rem; /* 两行 header 高度的校准值（含余量） */
-  }
-}
-
 @media (max-width: 720px) {
   :root {
-    --header-offset: 9.6rem; /* 三行 header 高度的校准值（含余量） */
     --fs-3xl: 2.25rem;
     --fs-2xl: 1.65rem;
     --fs-xl: 1.3rem;

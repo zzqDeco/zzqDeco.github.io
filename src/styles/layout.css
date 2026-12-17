@@ -9,11 +9,15 @@
   box-shadow: var(--shadow-frame);
 }
 
+/* 手机端外框贴边：窗口外框是桌面端的辨识度，在窄屏只会浪费四周空间 */
 @media (max-width: 720px) {
   .site-frame {
-    width: calc(100% - 0.75rem);
-    min-height: calc(100vh - 0.75rem);
-    margin: 0.375rem auto;
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 }
 
@@ -28,23 +32,18 @@
 
 .titlebar {
   display: grid;
-  grid-template-columns: auto minmax(13rem, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-4);
   padding: 0.7rem var(--space-4);
 }
 
-@media (max-width: 980px) {
-  .titlebar {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-}
-
+/* 所有宽度下 header 都保持单行；720px 以下隐藏窗口圆点后剩三列 */
 @media (max-width: 720px) {
   .titlebar {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-3);
-    padding: var(--space-3);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--space-2);
+    padding: 0.7rem var(--space-4);
   }
 }
 
@@ -52,6 +51,12 @@
   display: inline-flex;
   gap: 0.46rem;
   align-items: center;
+}
+
+@media (max-width: 720px) {
+  .window-dots {
+    display: none;
+  }
 }
 
 .window-dots span {
@@ -110,7 +115,7 @@
 
 @media (max-width: 720px) {
   .brand-path {
-    max-width: 12rem;
+    display: none;
   }
 }
 
@@ -121,12 +126,10 @@
   gap: var(--space-1);
 }
 
-@media (max-width: 980px) {
+@media (max-width: 720px) {
   .header-nav {
-    grid-column: 1 / -1;
-    justify-self: stretch;
-    justify-content: flex-start;
-    overflow-x: auto;
+    justify-self: end;
+    gap: 0;
   }
 }
 
@@ -141,6 +144,17 @@
   font-family: var(--font-ui);
   font-size: var(--fs-xs);
   transition: color 160ms ease, background-color 160ms ease;
+}
+
+@media (max-width: 720px) {
+  .header-nav a {
+    padding: 0 0.6rem;
+  }
+
+  .header-nav a[aria-current='page']::after {
+    right: 0.7rem;
+    left: 0.7rem;
+  }
 }
 
 .header-nav a:hover {
@@ -171,10 +185,10 @@
   gap: var(--space-2);
 }
 
+/* 手机端 RSS / GitHub 入口移到底部状态栏，header 只保留主题切换 */
 @media (max-width: 720px) {
-  .header-tools {
-    grid-column: 1 / -1;
-    justify-self: start;
+  .header-tools .icon-button {
+    display: none;
   }
 }
 
@@ -202,11 +216,6 @@
   background: var(--bg-panel-soft);
 }
 
-.theme-toggle {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-}
-
 .theme-icon {
   display: grid;
   place-items: center;
@@ -222,10 +231,6 @@
 
 .theme-toggle[data-theme='dark'] .theme-moon {
   display: block;
-}
-
-.theme-value {
-  color: var(--fg-soft);
 }
 
 .ide-shell {
@@ -285,6 +290,22 @@
   font-size: var(--fs-3xs);
 }
 
+.status-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status-links a {
+  color: var(--fg-muted);
+  transition: color 160ms ease;
+}
+
+.status-links a:hover {
+  color: var(--terra);
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -333,12 +354,6 @@
   gap: var(--space-4);
 }
 
-@media (max-width: 720px) {
-  .section-head {
-    align-items: stretch;
-    flex-direction: column;
-  }
-}
 
 .section-label {
   display: inline-flex;

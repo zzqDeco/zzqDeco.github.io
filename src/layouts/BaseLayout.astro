@@ -116,7 +116,13 @@ const displayPath = sectionRoot ? `~${sectionRoot}` : '~/';
           <span class="status-dot" aria-hidden="true"></span>
           <span>{displayPath}</span>
         </span>
-        <span>© {currentYear} zzqDeco</span>
+        <span class="status-links">
+          <a href="/rss.xml">rss</a>
+          <span class="sep" aria-hidden="true">·</span>
+          <a href="https://github.com/zzqDeco">github</a>
+          <span class="sep" aria-hidden="true">·</span>
+          <span>© {currentYear} zzqDeco</span>
+        </span>
       </footer>
     </div>
   </body>

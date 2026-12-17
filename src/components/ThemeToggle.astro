@@ -2,25 +2,24 @@
 import { Moon, Sun } from 'lucide-astro';
 ---
 
-<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换主题">
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换主题" title="切换主题">
   <span class="theme-icon" aria-hidden="true">
     <Sun class="theme-sun" size={15} strokeWidth={1.9} />
     <Moon class="theme-moon" size={15} strokeWidth={1.9} />
   </span>
-  <span class="theme-value" data-theme-value>light</span>
 </button>
 
 <script>
   const button = document.querySelector('#theme-toggle');
-  const valueNode = button?.querySelector('[data-theme-value]');
 
   const getTheme = () =>
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 
   const updateButton = (theme) => {
     if (!button) return;
-    if (valueNode) valueNode.textContent = theme;
+    // 只显示图标（当前主题），title 提示点击后的结果
     button.setAttribute('aria-label', `切换主题，当前为 ${theme}`);
+    button.title = theme === 'dark' ? '切换到浅色' : '切换到深色';
     button.dataset.theme = theme;
   };
 
