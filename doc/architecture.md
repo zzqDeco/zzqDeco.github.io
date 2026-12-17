@@ -30,7 +30,17 @@
 | `src/pages/blog/[...slug].astro` | 单篇文章页面 |
 | `src/pages/rss.xml.js` | RSS 输出 |
 
-共享布局和全局样式分别位于 `src/layouts/BaseLayout.astro` 和 `src/styles/global.css`。`global.css` 是按 cascade 顺序 `@import` 的清单，规则实体按内容域拆分在同目录的 `tokens.css`、`base.css`、`layout.css`、`home.css`、`post-list.css`、`archive.css`、`article.css`、`prose.css`、`profile.css` 中；import 顺序即级联顺序，勿随意重排。响应式断点覆盖就近放在各内容域文件中——每个 `@media` 块紧跟其覆盖的基础规则（平铺写法，未用 CSS 嵌套，避免抬高浏览器基线）；`prefers-reduced-motion` 全局覆盖留在 `base.css`。三处 sticky 顶距（`.inspector-panel`、`.archive-month-label`、TOC 的 `--toc-sticky-top`）统一由 `tokens.css` 的 `--header-offset` 推导，该变量等于 `.site-header` 的实际高度（980px 断点下 header 折为两行时为 6.6rem，720px 断点下折为三行时为 9.6rem），header 变高时必须同步修改。面板卡片样式（边框 + 圆角 + 面板底色 + 面板阴影）收口为 `layout.css` 末尾的 `.panel` 工具类，组件以 `class="... panel"` 复用；暖调石墨迭代后仅 `article-body` / `comments-panel` / `toc-panel` 保留白 panel，`post-entry`、`hero-console`、`archive-hero`、`article-head` 已去框，改为 `padding + border-bottom` 的 hairline 分隔行；交互元素过渡统一用 `tokens.css` 的 `--transition-interactive`，仅适用于颜色/边框/背景/transform 各 160ms 的原声明，时长或属性集不同的（`.header-nav a`、`.post-entry`、tag chip）保持各自原声明。
+共享布局和全局样式分别位于 `src/layouts/BaseLayout.astro` 和 `src/styles/global.css`。`global.css` 是按 cascade 顺序 `@import` 的清单，规则实体按内容域拆分在同目录的 `tokens.css`、`base.css`、`layout.css`、`home.css`、`post-list.css`、`archive.css`、`article.css`、`prose.css`、`profile.css` 中；import 顺序即级联顺序，勿随意重排。响应式断点覆盖就近放在各内容域文件中——每个 `@media` 块紧跟其覆盖的基础规则（平铺写法，未用 CSS 嵌套，避免抬高浏览器基线）；`prefers-reduced-motion` 全局覆盖留在 `base.css`。三处 sticky 顶距（`.inspector-panel`、`.archive-month-label`、TOC 的 `--toc-sticky-top`）统一由 `tokens.css` 的 `--header-offset` 推导，该变量约等于 `.site-header` 的实际高度（含少量余量）。header 在所有宽度下都保持单行（720px 以下隐藏窗口圆点、`~/path` 与 RSS / GitHub 图标，这两个入口移到底部状态栏），因此只有一个值 3.7rem，header 变高时必须同步修改。面板卡片样式（边框 + 圆角 + 面板底色 + 面板阴影）收口为 `layout.css` 末尾的 `.panel` 工具类，组件以 `class="... panel"` 复用；暖调石墨迭代后仅 `article-body` / `comments-panel` / `toc-panel` 保留白 panel，`post-entry`、`hero-console`、`archive-hero`、`article-head` 已去框，改为 `padding + border-bottom` 的 hairline 分隔行；交互元素过渡统一用 `tokens.css` 的 `--transition-interactive`，仅适用于颜色/边框/背景/transform 各 160ms 的原声明，时长或属性集不同的（`.header-nav a`、`.post-entry`、tag chip）保持各自原声明。
+
+
+### 视觉约定
+
+- **文章页不渲染个人侧栏**（`showProfile={false}`）：网格为正文列 `--w-reading` + TOC 列并整体居中，标题区只占正文列。正文列宽按中文每行约 40 字校准。1180px 以下单列，TOC 移到正文上方并默认折叠（外层 `aside` 负责 sticky 与滚动，内层 `details` 负责折叠，inline 脚本按断点同步 `open`）。720px 以下正文去掉卡片底。文末有相邻文章导航（newer / older）。
+- **中文排版**：不用 `ch` 作宽度单位（1 个汉字约 2ch），改用 `em` / `rem`；标题统一 `word-break: keep-all` + `text-wrap: balance`，中文只在空格与标点处换行；正文行高 1.8，并启用 `text-autospace` 渐进增强。
+- **字体分工**：`--font-mono` 只用于纯 ASCII 内容（日期、计数、路径、代码、英文微标），中文 UI 文本（TOC 条目、归档摘要、月份标签、表头、文章元信息）用 `--font-ui`。等宽字体栈没有 CJK 字形，混排时回退不可控。
+- **标签两种样式**：带边框的 chip 是筛选控件（归档 tag rail）和文章元信息；列表条目里的标签是无边框纯文本 `#tag`。列表通过 `getDisplayTags` 隐藏 `LIST_HIDDEN_TAGS`（Deep Reading / Paper Reading / Code Reading 这类栏目型标签），最多显示 3 个；文章页、tag rail 和 tag 页面不受影响。
+- **日期只精确到日**：首页与文章页用 `formatBlogDate`（`2026-12-13`），已按年月分组的归档列表用 `formatBlogMonthDay`（`12-13`）；更新日期与发布日期是同一天时不显示「更新于」。`<time datetime>` 仍输出完整 ISO 时间。
+- **窄屏**：720px 以下站点外框贴边，列表日期移到标题上方，分页收成单行；980px 以下个人卡片压缩为「头像 + 名字 | 内联统计」一行。
 
 文章归档默认每页展示 10 篇。`/blog/` 是第一页，后续页使用 `/blog/page/2/`、`/blog/page/3/` 形式。tag 页面使用静态 URL，例如 `/blog/tag/paper-reading/` 和 `/blog/tag/paper-reading/2/`。
 
