@@ -16,7 +16,8 @@
 | --- | --- | --- |
 | [blog-editor-image-rendering.plan.md](blog-editor-image-rendering.plan.md) | 修复本地 Blog Editor 对 `/images/*` 的渲染、插入和样式支持 | Delivered |
 | [project-documentation-structure.plan.md](project-documentation-structure.plan.md) | 补齐 README、`doc/` 和 `plan/` 目录约定 | Delivered |
-| [visual-polish.plan.md](visual-polish.plan.md) | 阅读布局、移动端顶栏与列表信息密度的视觉打磨 | Active |
+| [visual-polish.plan.md](visual-polish.plan.md) | 阅读布局、移动端顶栏与列表信息密度的视觉打磨 | Delivered |
+| [blog-editor-hardening.plan.md](blog-editor-hardening.plan.md) | 编辑器按块原样保存、本地服务加固、写作体验与视觉对齐 | Active |
 
 ## Maintenance Rules
 

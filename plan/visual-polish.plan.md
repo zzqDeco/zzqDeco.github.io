@@ -1,6 +1,6 @@
 # Visual Polish
 
-Status: Active
+Status: Delivered
 
 ## Problem
 
