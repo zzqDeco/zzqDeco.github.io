@@ -4,7 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Blog Editor</title>
+    <script>
+      // 与站点一致的主题切换方式：tokens.css 用 :root[data-theme='dark'] 定义暗色，这里跟随系统
+      (() => {
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+        const apply = () => {
+          document.documentElement.dataset.theme = media.matches ? 'dark' : 'light';
+        };
+        apply();
+        media.addEventListener?.('change', apply);
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
+    />
+    <!-- 站点的设计 token 与正文样式（server.mjs 白名单路由），编辑区与线上文章页同源 -->
+    <link rel="stylesheet" href="/site/tokens.css" />
     <link rel="stylesheet" href="/vendor/blog-editor/milkdown-editor.css" />
+    <link rel="stylesheet" href="/site/prose.css" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
@@ -15,8 +35,9 @@
           <span class="dot warning"></span>
           <span class="dot success"></span>
         </div>
-        <p class="terminal-command">$ blog-editor --local <span>/ src/content/blog</span></p>
-        <span id="status" class="status" data-tone="info">booting</span>
+        <p class="terminal-command"><span class="prompt">$</span> blog-editor --local <span>/ src/content/blog</span></p>
+        <span id="stats" class="stats" aria-live="polite"></span>
+        <span id="status" class="status" data-tone="info" role="status">booting</span>
       </header>
 
       <section class="workspace">
@@ -28,87 +49,136 @@
             </div>
             <button id="new-post" type="button" class="secondary-action">New draft</button>
           </div>
-          <div id="post-list" class="file-list" aria-live="polite"></div>
+          <input id="post-search" class="post-search" type="search" placeholder="搜索标题、slug、标签" autocomplete="off" />
+          <div id="post-list" class="file-list" role="list"></div>
         </aside>
 
         <section class="editor-panel">
+          <div id="banners" class="banners" aria-live="polite"></div>
+
           <div class="actionbar">
             <div class="document-id">
-              <p class="kicker">$ edit typora-like markdown</p>
+              <p class="kicker">editing</p>
               <h2 id="current-title">Select a post</h2>
               <p id="current-path">src/content/blog</p>
             </div>
             <div class="actions">
+              <button id="preview-site" type="button" class="ghost" title="在站点开发服务器中打开这篇文章">Preview</button>
               <button id="delete-post" type="button" class="ghost danger-action">Delete</button>
               <button id="save-post" type="submit" form="post-form" class="primary-action">Save</button>
             </div>
           </div>
 
-          <form id="post-form" class="metadata-card">
-            <div class="metadata-head">
-              <span>frontmatter</span>
+          <form id="post-form" class="metadata-card" novalidate>
+            <button id="metadata-toggle" type="button" class="metadata-toggle" aria-expanded="true" aria-controls="metadata-body">
+              <span class="metadata-label">frontmatter</span>
+              <span id="metadata-summary" class="metadata-summary"></span>
               <code id="slug-label">unselected</code>
-            </div>
-            <div class="form-grid">
-              <label>
-                <span>Slug</span>
-                <input id="slug" name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="my-new-post" required />
-              </label>
-              <label>
-                <span>Title</span>
-                <input id="title" name="title" placeholder="Post title" required />
-              </label>
-              <label class="wide">
-                <span>Description</span>
-                <input id="description" name="description" placeholder="Short summary for list pages and RSS" required />
-              </label>
-              <label>
-                <span>Published</span>
-                <input id="pubDate" name="pubDate" type="datetime-local" step="1" required />
-              </label>
-              <label>
-                <span>Updated</span>
-                <input id="updatedDate" name="updatedDate" type="datetime-local" step="1" />
-              </label>
-              <label>
-                <span>Tags</span>
-                <input id="tags" name="tags" placeholder="AI, Astro, Notes" />
-              </label>
-              <label class="checkbox">
-                <input id="draft" name="draft" type="checkbox" />
-                <span>Draft <small>hidden in production</small></span>
-              </label>
+            </button>
+            <div id="metadata-body" class="metadata-body">
+              <div class="form-grid">
+                <label class="field">
+                  <span class="field-label">Slug</span>
+                  <input id="slug" name="slug" placeholder="my-new-post" autocomplete="off" spellcheck="false" />
+                  <small id="slug-hint" class="field-hint"></small>
+                </label>
+                <label class="field field-wide">
+                  <span class="field-label">Title</span>
+                  <textarea id="title" name="title" rows="1" placeholder="文章标题"></textarea>
+                </label>
+                <label class="field field-full">
+                  <span class="field-label">
+                    Description
+                    <small id="description-count" class="char-count"></small>
+                  </span>
+                  <textarea id="description" name="description" rows="2" placeholder="列表与 RSS 中显示的摘要，建议 60 字以内"></textarea>
+                </label>
+                <label class="field">
+                  <span class="field-label">Published</span>
+                  <input id="pubDate" name="pubDate" type="datetime-local" step="1" />
+                </label>
+                <div class="field">
+                  <label class="field-label" for="updatedDate">Updated</label>
+                  <div class="field-inline">
+                    <input id="updatedDate" name="updatedDate" type="datetime-local" step="1" />
+                    <button id="updated-now" type="button" class="ghost compact" title="把更新时间设为现在">现在</button>
+                  </div>
+                  <small id="updated-hint" class="field-hint"></small>
+                </div>
+                <div class="field">
+                  <span class="field-label">Status</span>
+                  <label class="checkbox">
+                    <input id="draft" name="draft" type="checkbox" />
+                    <span>Draft <small>生产构建中隐藏</small></span>
+                  </label>
+                </div>
+                <div class="field field-full">
+                  <label class="field-label" for="tag-input">Tags</label>
+                  <div id="tag-field" class="tag-field">
+                    <span id="tag-chips" class="tag-chips"></span>
+                    <input
+                      id="tag-input"
+                      class="tag-input"
+                      autocomplete="off"
+                      placeholder="输入标签，回车或逗号确认"
+                      role="combobox"
+                      aria-expanded="false"
+                      aria-controls="tag-suggestions"
+                    />
+                    <ul id="tag-suggestions" class="tag-suggestions" role="listbox" hidden></ul>
+                  </div>
+                  <small id="tag-hint" class="field-hint"></small>
+                </div>
+                <label class="field field-full">
+                  <span class="field-label">Share image</span>
+                  <input id="image" name="image" list="image-options" placeholder="/images/blog/<slug>/cover.webp（留空使用站点默认分享图）" autocomplete="off" spellcheck="false" />
+                  <datalist id="image-options"></datalist>
+                </label>
+              </div>
             </div>
           </form>
 
-          <section class="typora-surface" aria-label="Typora-like Markdown editor">
-            <div class="writing-toolbar" aria-label="Markdown quick actions">
-              <button type="button" data-command="zen">Zen</button>
-              <button type="button" data-command="save" class="primary-action">Save</button>
-              <span class="toolbar-separator" aria-hidden="true"></span>
-              <button type="button" data-command="h1">H1</button>
-              <button type="button" data-command="h2">H2</button>
-              <button type="button" data-command="h3">H3</button>
-              <button type="button" data-command="bold">Bold</button>
-              <button type="button" data-command="italic">Italic</button>
-              <span class="toolbar-separator" aria-hidden="true"></span>
-              <button type="button" data-command="link">Link</button>
-              <button type="button" data-command="image-url">Image URL</button>
-              <button type="button" data-command="upload-image">Upload Image</button>
-              <span class="toolbar-separator" aria-hidden="true"></span>
-              <button type="button" data-command="bullet">Bullet</button>
-              <button type="button" data-command="ordered">Ordered</button>
-              <button type="button" data-command="task">Task</button>
-              <button type="button" data-command="quote">Quote</button>
-              <button type="button" data-command="code">Code</button>
-              <button type="button" data-command="table">Table</button>
-              <button type="button" data-command="math">Math</button>
-              <span class="toolbar-separator" aria-hidden="true"></span>
-              <button type="button" data-command="undo">Undo</button>
-              <button type="button" data-command="redo">Redo</button>
-              <button id="exit-zen" type="button" data-command="exit-zen" class="ghost zen-only">Exit Zen</button>
+          <section class="typora-surface" aria-label="Markdown 编辑区">
+            <div class="writing-toolbar" role="toolbar" aria-label="Markdown quick actions">
+              <div class="toolbar-group">
+                <button type="button" data-command="zen">Focus</button>
+                <button type="button" data-command="source" aria-pressed="false">Source</button>
+              </div>
+              <div class="toolbar-group" data-requires="wysiwyg">
+                <button type="button" data-command="h1">H1</button>
+                <button type="button" data-command="h2">H2</button>
+                <button type="button" data-command="h3">H3</button>
+              </div>
+              <div class="toolbar-group" data-requires="wysiwyg">
+                <button type="button" data-command="bold" class="tb-bold">B</button>
+                <button type="button" data-command="italic" class="tb-italic">I</button>
+                <button type="button" data-command="inline-code" class="tb-code">&lt;/&gt;</button>
+                <button type="button" data-command="link">Link</button>
+              </div>
+              <div class="toolbar-group" data-requires="wysiwyg">
+                <button type="button" data-command="bullet">List</button>
+                <button type="button" data-command="ordered">1.</button>
+                <button type="button" data-command="task">Task</button>
+                <button type="button" data-command="quote">Quote</button>
+                <button type="button" data-command="code">Code</button>
+                <button type="button" data-command="table">Table</button>
+                <button type="button" data-command="math">Math</button>
+              </div>
+              <div class="toolbar-group" data-requires="wysiwyg">
+                <button type="button" data-command="image-url">Image</button>
+                <button type="button" data-command="upload-image">Upload</button>
+              </div>
+              <div class="toolbar-group" data-requires="wysiwyg">
+                <button type="button" data-command="undo">Undo</button>
+                <button type="button" data-command="redo">Redo</button>
+              </div>
+              <div class="toolbar-group toolbar-end">
+                <button type="button" data-command="diff">Diff</button>
+                <button type="button" data-command="exit-zen" class="zen-only">Exit Focus</button>
+              </div>
             </div>
             <div id="content" class="milkdown-host"></div>
+            <div id="source" class="source-host" hidden></div>
           </section>
         </section>
       </section>
@@ -116,18 +186,18 @@
 
     <input id="asset-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden />
 
-    <dialog id="insert-dialog" class="insert-dialog">
-      <form method="dialog" id="insert-form" class="insert-card">
+    <dialog id="insert-dialog" class="app-dialog">
+      <form method="dialog" id="insert-form" class="dialog-card">
         <div>
           <p class="kicker" id="dialog-kicker">insert</p>
           <h2 id="dialog-title">Insert</h2>
         </div>
-        <label>
-          <span id="dialog-text-label">Text</span>
+        <label class="field">
+          <span id="dialog-text-label" class="field-label">Text</span>
           <input id="dialog-text" type="text" autocomplete="off" />
         </label>
-        <label>
-          <span id="dialog-url-label">URL</span>
+        <label class="field">
+          <span id="dialog-url-label" class="field-label">URL</span>
           <input id="dialog-url" type="text" inputmode="url" autocomplete="off" />
         </label>
         <div class="dialog-actions">
@@ -135,6 +205,41 @@
           <button id="dialog-submit" type="submit" class="primary-action">Insert</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="diff-dialog" class="app-dialog diff-dialog">
+      <div class="dialog-card">
+        <div class="diff-head">
+          <div>
+            <p class="kicker">review changes</p>
+            <h2 id="diff-title">保存前预览</h2>
+          </div>
+          <p id="diff-summary" class="diff-summary"></p>
+        </div>
+        <div id="diff-body" class="diff-body"></div>
+        <div class="dialog-actions">
+          <span class="dialog-hint">⌘/Ctrl + Enter 保存 · Esc 取消</span>
+          <button id="diff-cancel" type="button" class="ghost">取消</button>
+          <button id="diff-confirm" type="button" class="primary-action">保存</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="conflict-dialog" class="app-dialog">
+      <div class="dialog-card">
+        <div>
+          <p class="kicker">conflict</p>
+          <h2>文件已被外部修改</h2>
+        </div>
+        <p class="dialog-text">
+          这篇文章在你编辑期间被其他程序（agent、git 或另一个编辑器）改过。重新载入会读取磁盘上的最新版本，你的本地修改会保存为草稿，之后可以恢复；仍然覆盖会用你的版本替换磁盘上的内容。
+        </p>
+        <div class="dialog-actions">
+          <button type="button" class="ghost" data-choice="cancel">取消</button>
+          <button type="button" class="ghost danger-action" data-choice="overwrite">仍然覆盖</button>
+          <button type="button" class="primary-action" data-choice="reload">重新载入</button>
+        </div>
+      </div>
     </dialog>
 
     <script src="/vendor/blog-editor/milkdown-editor.js"></script>
