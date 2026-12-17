@@ -23,10 +23,19 @@
   gap: var(--space-6);
 }
 
+/* 窄屏日期移到标题上方（DOM 顺序不变），标题拿回整行宽度 */
+@media (max-width: 720px) {
+  .post-entry-row {
+    flex-direction: column-reverse;
+    gap: 0.1rem;
+  }
+}
+
 .post-date {
   color: var(--fg-faint);
   font-family: var(--font-mono);
   font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -54,7 +63,7 @@
 
 .post-entry-summary {
   overflow: hidden;
-  max-width: 75ch;
+  max-width: 48em;
   margin-top: 0.3rem;
   color: var(--fg-muted);
   font-size: 0.88rem;
@@ -73,7 +82,7 @@
 }
 
 .post-entry-tags {
-  margin-top: 0.6rem;
+  margin-top: 0.45rem;
 }
 
 .post-entry-tags,
@@ -85,7 +94,30 @@
   gap: var(--space-2);
 }
 
-.post-entry-tags a,
+/* 列表条目里的标签是辅助元数据：无边框纯文本 #tag；带边框的 chip 留给筛选控件（tag rail）与文章元信息 */
+.post-entry-tags {
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+
+.post-entry-tags a {
+  color: var(--fg-faint);
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.post-entry-tags a::before {
+  content: '#';
+  margin-right: 0.1em;
+  opacity: 0.7;
+}
+
+.post-entry-tags a:hover {
+  color: var(--terra);
+}
+
 .article-tags a,
 .tag-chip {
   display: inline-flex;
@@ -103,7 +135,6 @@
   transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
 }
 
-.post-entry-tags a:hover,
 .article-tags a:hover,
 .tag-chip:hover {
   border-color: var(--terra);

@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ArrowRight, CalendarDays, Hash } from 'lucide-astro';
+import { ArrowLeft, ArrowRight, Hash } from 'lucide-astro';
 import type { BlogPage, BlogTag, BlogYearGroup } from '../lib/blog';
 import PostEntry from './PostEntry.astro';
 
@@ -88,14 +88,15 @@ const overflowTags = sortedTags.filter((tag) => !visibleSlugs.has(tag.slug));
 
         {yearGroup.months.map((monthGroup) => (
           <div class="archive-month">
+            {/* 年份已在上方 h2，月份标签只写「12 月」 */}
             <div class="archive-month-label">
-              <CalendarDays size={15} strokeWidth={1.8} aria-hidden="true" />
-              <span>{monthGroup.label}</span>
+              <span>{Number(monthGroup.month)} 月</span>
+              <span class="archive-month-count">{monthGroup.posts.length} 篇</span>
             </div>
 
             <ol class="post-list archive-list">
               {monthGroup.posts.map((post) => (
-                <PostEntry post={post} />
+                <PostEntry post={post} dateFormat="month-day" />
               ))}
             </ol>
           </div>
@@ -112,12 +113,12 @@ const overflowTags = sortedTags.filter((tag) => !visibleSlugs.has(tag.slug));
     {page.url.prev ? (
       <a class="pagination-control" href={page.url.prev}>
         <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
-        prev
+        <span class="pagination-label">prev</span>
       </a>
     ) : (
       <span class="pagination-control is-disabled" aria-disabled="true">
         <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
-        prev
+        <span class="pagination-label">prev</span>
       </span>
     )}
 
@@ -139,12 +140,12 @@ const overflowTags = sortedTags.filter((tag) => !visibleSlugs.has(tag.slug));
 
     {page.url.next ? (
       <a class="pagination-control" href={page.url.next}>
-        next
+        <span class="pagination-label">next</span>
         <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
       </a>
     ) : (
       <span class="pagination-control is-disabled" aria-disabled="true">
-        next
+        <span class="pagination-label">next</span>
         <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
       </span>
     )}

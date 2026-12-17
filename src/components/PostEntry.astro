@@ -1,23 +1,26 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { formatBlogDateTime } from '../lib/date';
-import { getBlogTagHref } from '../lib/blog';
+import { formatBlogDate, formatBlogMonthDay } from '../lib/date';
+import { getBlogTagHref, getDisplayTags } from '../lib/blog';
 
 interface Props {
   post: CollectionEntry<'blog'>;
+  /** 归档页已按年月分组，只需显示 MM-DD */
+  dateFormat?: 'full' | 'month-day';
 }
 
-const { post } = Astro.props;
+const { post, dateFormat = 'full' } = Astro.props;
 
-const visibleTags = post.data.tags.slice(0, 3);
-const hiddenTagCount = post.data.tags.length - visibleTags.length;
+const { visible: visibleTags, hiddenCount: hiddenTagCount } = getDisplayTags(post.data.tags);
+const displayDate =
+  dateFormat === 'month-day' ? formatBlogMonthDay(post.data.pubDate) : formatBlogDate(post.data.pubDate);
 ---
 
 <li class="post-entry">
   <div class="post-entry-row">
     <h3 class="post-entry-title"><a href={`/blog/${post.id}/`} data-astro-prefetch>{post.data.title}</a></h3>
     <time class="post-date" datetime={post.data.pubDate.toISOString()}>
-      {formatBlogDateTime(post.data.pubDate)}
+      {displayDate}
     </time>
   </div>
   {post.data.description && (

@@ -2,13 +2,14 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostEntry from '../components/PostEntry.astro';
 import { ArrowRight, FileText, Rss, Terminal, UserRound } from 'lucide-astro';
-import { getVisibleBlogPosts, getBlogTagHref } from '../lib/blog';
-import { formatBlogDateTime } from '../lib/date';
+import { getVisibleBlogPosts, getBlogTagHref, getDisplayTags } from '../lib/blog';
+import { formatBlogDate } from '../lib/date';
 
 const posts = await getVisibleBlogPosts();
 
 const [featurePost, ...restPosts] = posts;
 const latestPosts = restPosts.slice(0, 4);
+const featureTags = featurePost ? getDisplayTags(featurePost.data.tags).visible : [];
 ---
 
 <BaseLayout title="首页" description="zzqDeco Blog 首页">
@@ -51,15 +52,15 @@ const latestPosts = restPosts.slice(0, 4);
           <a href={`/blog/${featurePost.id}/`} data-astro-prefetch>{featurePost.data.title}</a>
         </h2>
         <time class="feature-date" datetime={featurePost.data.pubDate.toISOString()}>
-          {formatBlogDateTime(featurePost.data.pubDate)}
+          {formatBlogDate(featurePost.data.pubDate)}
         </time>
       </div>
       {featurePost.data.description && (
         <p class="feature-summary">{featurePost.data.description}</p>
       )}
-      {featurePost.data.tags.length > 0 && (
+      {featureTags.length > 0 && (
         <div class="feature-tags post-entry-tags" aria-label="标签">
-          {featurePost.data.tags.map((tag) => <a href={getBlogTagHref(tag)}>{tag}</a>)}
+          {featureTags.map((tag) => <a href={getBlogTagHref(tag)}>{tag}</a>)}
         </div>
       )}
     </section>

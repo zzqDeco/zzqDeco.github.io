@@ -57,8 +57,7 @@
 
 @media (max-width: 720px) {
   .hero-actions {
-    align-items: stretch;
-    flex-direction: column;
+    gap: var(--space-2);
   }
 }
 
@@ -80,7 +79,7 @@
 
 @media (max-width: 720px) {
   .button-link {
-    justify-content: center;
+    padding: 0 var(--space-3);
   }
 }
 
@@ -148,6 +147,14 @@
   margin-top: var(--space-4);
 }
 
+/* 窄屏日期移到标题上方，标题拿回整行宽度 */
+@media (max-width: 720px) {
+  .feature-head {
+    flex-direction: column-reverse;
+    gap: var(--space-1);
+  }
+}
+
 .feature-title {
   font-size: 1.65rem;
   font-weight: 700;
@@ -163,13 +170,14 @@
   color: var(--fg-muted);
   font-family: var(--font-mono);
   font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .feature-summary {
   display: -webkit-box;
   overflow: hidden;
-  max-width: 62ch;
+  max-width: 44em;
   margin-top: 0.7rem;
   color: var(--fg-muted);
   font-size: var(--fs-sm);
