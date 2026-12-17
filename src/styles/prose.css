@@ -1,14 +1,21 @@
+/* 正文：中文长文行高 1.8；text-autospace 在支持的浏览器里自动补中英文间隙（渐进增强） */
 .article-body {
   width: 100%;
   padding: var(--space-7) var(--space-8);
   color: var(--fg);
   font-size: 1.05rem;
-  line-height: var(--lh-body);
+  line-height: 1.8;
+  text-autospace: normal;
 }
 
+/* 手机端去掉卡片：外框、内容区、卡片三层内边距叠加会把正文挤到 300px 左右 */
 @media (max-width: 720px) {
   .article-body {
-    padding: var(--space-5);
+    padding: var(--space-2) 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     font-size: var(--fs-md);
   }
 }
@@ -23,6 +30,7 @@
 
 .article-body p {
   margin: 0 0 var(--space-5);
+  text-wrap: pretty;
 }
 
 .article-body h2,
@@ -155,7 +163,7 @@
 
 .article-body th,
 .article-body td {
-  min-width: 9rem;
+  min-width: 7rem;
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--line);
   text-align: left;
@@ -165,8 +173,8 @@
 .article-body th {
   color: var(--fg);
   background: var(--bg-panel-soft);
-  font-family: var(--font-mono);
-  font-weight: 700;
+  font-family: var(--font-ui);
+  font-weight: 600;
 }
 
 .article-body tr:last-child td {

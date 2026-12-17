@@ -1,9 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import GiscusComments from '../../components/GiscusComments.astro';
-import { CalendarDays, Tags, TableOfContents } from 'lucide-astro';
+import { ArrowLeft, ArrowRight, CalendarDays, Tags, TableOfContents } from 'lucide-astro';
 import { render } from 'astro:content';
-import { formatBlogDateTime } from '../../lib/date';
+import { formatBlogDate, isSameBlogDay } from '../../lib/date';
 import { getBlogTagHref, getVisibleBlogPosts } from '../../lib/blog';
 import { markdownHasMath } from '../../lib/math';
 import katexCssUrl from 'katex/dist/katex.min.css?url';
@@ -11,7 +11,7 @@ import katexCssUrl from 'katex/dist/katex.min.css?url';
 export async function getStaticPaths() {
   const posts = await getVisibleBlogPosts();
 
-  return posts.map((post) => {
+  return posts.map((post, index) => {
     if (post.body === undefined) {
       // glob loader 当前恒有 body；若未来更换 loader 导致缺失，宁可构建失败
       // 也不能静默按"无公式"处理而丢失 KaTeX CSS
@@ -20,22 +20,35 @@ export async function getStaticPaths() {
 
     return {
       params: { slug: post.id },
-      props: { post, hasMath: markdownHasMath(post.body) },
+      // posts 按发布时间降序：index - 1 是较新的一篇，index + 1 是较早的一篇
+      props: {
+        post,
+        hasMath: markdownHasMath(post.body),
+        newer: posts[index - 1],
+        older: posts[index + 1],
+      },
     };
   });
 }
 
-const { post, hasMath } = Astro.props;
+const { post, hasMath, newer, older } = Astro.props;
 const { Content, headings } = await render(post);
-const pubDate = formatBlogDateTime(post.data.pubDate);
-const updated = post.data.updatedDate ? formatBlogDateTime(post.data.updatedDate) : undefined;
+const pubDate = formatBlogDate(post.data.pubDate);
+// 与发布日期同一天的更新不单独展示，避免元信息重复
+const updated =
+  post.data.updatedDate && !isSameBlogDay(post.data.updatedDate, post.data.pubDate)
+    ? formatBlogDate(post.data.updatedDate)
+    : undefined;
 const tocHeadings = headings.filter((heading) => heading.depth <= 3);
+const tocTopDepth = Math.min(...tocHeadings.map((heading) => heading.depth));
+const tocSectionCount = tocHeadings.filter((heading) => heading.depth === tocTopDepth).length;
 ---
 
 <BaseLayout
   title={post.data.title}
   description={post.data.description}
   ogType="article"
+  showProfile={false}
   image={post.data.image}
   publishedTime={post.data.pubDate.toISOString()}
   modifiedTime={post.data.updatedDate?.toISOString()}
@@ -67,7 +80,12 @@ const tocHeadings = headings.filter((heading) => heading.depth <= 3);
           <CalendarDays size={14} strokeWidth={1.8} aria-hidden="true" />
           <time datetime={post.data.pubDate.toISOString()}>{pubDate}</time>
         </span>
-        {updated && <span>更新于 {updated}</span>}
+        {updated && (
+          <span>
+            更新于
+            <time datetime={post.data.updatedDate?.toISOString()}>{updated}</time>
+          </span>
+        )}
         {post.data.tags.length > 0 && (
           <span class="article-tags">
             <Tags size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -79,23 +97,69 @@ const tocHeadings = headings.filter((heading) => heading.depth <= 3);
 
     {tocHeadings.length > 0 && (
       <aside class="toc-panel panel" aria-label="目录" data-toc-panel>
-        <p class="toc-head">
-          <TableOfContents size={15} strokeWidth={1.8} aria-hidden="true" />
-          sections
-        </p>
-        <ol>
-          {tocHeadings.map((heading) => (
-            <li class={`toc-depth-${heading.depth}`}>
-              <a href={`#${heading.slug}`} data-toc-link={heading.slug}>{heading.text}</a>
-            </li>
-          ))}
-        </ol>
+        {/* 宽屏常驻展开；1180px 以下默认折叠（下方 inline 脚本在首次绘制前同步 open），无 JS 时保持展开 */}
+        <details class="toc-details" open data-toc-details>
+          <summary class="toc-head">
+            <TableOfContents size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span>sections</span>
+            <span class="toc-count">{tocSectionCount} 节</span>
+          </summary>
+          <ol>
+            {tocHeadings.map((heading) => (
+              <li class={`toc-depth-${heading.depth}`}>
+                <a href={`#${heading.slug}`} data-toc-link={heading.slug}>{heading.text}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+        <script is:inline>
+          (() => {
+            const details = document.querySelector('[data-toc-details]');
+            if (!details) return;
+            const summary = details.querySelector('summary');
+            const narrow = window.matchMedia('(max-width: 1180px)');
+            // 宽屏常驻展开且 summary 不可聚焦（避免键盘误折叠）；窄屏默认折叠、可交互
+            const sync = () => {
+              details.open = !narrow.matches;
+              if (summary) summary.tabIndex = narrow.matches ? 0 : -1;
+            };
+            sync();
+            if (typeof narrow.addEventListener === 'function') {
+              narrow.addEventListener('change', sync);
+            }
+          })();
+        </script>
       </aside>
     )}
 
     <div class="article-body panel">
       <Content />
     </div>
+
+    {(newer || older) && (
+      <nav class="post-nav" aria-label="相邻文章">
+        {newer ? (
+          <a class="post-nav-link is-newer" href={`/blog/${newer.id}/`}>
+            <span class="post-nav-label">
+              <ArrowLeft size={13} strokeWidth={1.8} aria-hidden="true" />
+              newer
+            </span>
+            <span class="post-nav-title">{newer.data.title}</span>
+          </a>
+        ) : (
+          <span class="post-nav-placeholder" aria-hidden="true"></span>
+        )}
+        {older && (
+          <a class="post-nav-link is-older" href={`/blog/${older.id}/`}>
+            <span class="post-nav-label">
+              older
+              <ArrowRight size={13} strokeWidth={1.8} aria-hidden="true" />
+            </span>
+            <span class="post-nav-title">{older.data.title}</span>
+          </a>
+        )}
+      </nav>
+    )}
 
     <GiscusComments />
   </article>

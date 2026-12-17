@@ -71,6 +71,11 @@ h4 {
   font-family: var(--font-ui);
   font-weight: 700;
   line-height: var(--lh-tight);
+  /* 标题断行：keep-all 让中文只在空格与标点处换行（避免把「协议」拆成「协 / 议」），
+     单段过长放不下时由 overflow-wrap 兜底任意断开；balance 让多行标题行长接近 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 h1 {
