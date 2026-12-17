@@ -8,6 +8,7 @@ import {
   getBlogPageHref,
   getBlogTagHref,
   getBlogTags,
+  getDisplayTags,
   groupBlogPostsByArchive,
   slugifyBlogTag,
   sortBlogPostsByPubDateDesc,
@@ -135,4 +136,13 @@ test('filterBlogPostsByTagSlug & createBlogPage：筛选与分页链接构造', 
   assert.equal(page2.url.next, undefined);
 
   assert.throws(() => createBlogPage(posts, 3, getBlogPageHref, 10), /outside the valid range/);
+});
+
+test('getDisplayTags：隐藏栏目型标签并按上限截断', () => {
+  assert.deepEqual(
+    getDisplayTags(['Deep Reading', 'Paper Reading', 'TCP', 'QUIC', 'Network', 'Systems']),
+    { visible: ['TCP', 'QUIC', 'Network'], hiddenCount: 1 }
+  );
+  assert.deepEqual(getDisplayTags(['Deep Reading', 'Code Reading']), { visible: [], hiddenCount: 0 });
+  assert.deepEqual(getDisplayTags(['Notes'], 3), { visible: ['Notes'], hiddenCount: 0 });
 });

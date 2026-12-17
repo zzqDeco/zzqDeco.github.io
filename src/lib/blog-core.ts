@@ -135,6 +135,22 @@ export function getBlogTags<T extends BlogPostLike>(posts: T[]): BlogTag[] {
   return Array.from(tagsBySlug.values()).sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
 }
 
+/**
+ * 栏目型标签：几乎每篇都带（且标题已写明「论文精读 / 源码精读」），在列表里不提供区分度。
+ * 仅在列表展示时隐藏；文章页元信息、归档 tag rail 与 tag 页面不受影响。
+ */
+export const LIST_HIDDEN_TAGS: ReadonlySet<string> = new Set([
+  'Deep Reading',
+  'Paper Reading',
+  'Code Reading',
+]);
+
+export function getDisplayTags(tags: string[], limit = 3) {
+  const topical = tags.filter((tag) => !LIST_HIDDEN_TAGS.has(tag));
+  const visible = topical.slice(0, limit);
+  return { visible, hiddenCount: topical.length - visible.length };
+}
+
 export function filterBlogPostsByTagSlug<T extends BlogPostLike>(posts: T[], tagSlug: string): T[] {
   return posts.filter((post) => post.data.tags.some((tag) => slugifyBlogTag(tag) === tagSlug));
 }

@@ -37,3 +37,20 @@ export function formatBlogDateTime(date: Date): string {
   const { year, month, day, hour, minute } = getBlogDateParts(date);
   return `${year}/${month}/${day} ${hour}:${minute}`;
 }
+
+/** 展示用日期（Asia/Shanghai）：`2026-12-13`。列表与文章元信息只精确到日。 */
+export function formatBlogDate(date: Date): string {
+  const { year, month, day } = getBlogDateParts(date);
+  return `${year}-${month}-${day}`;
+}
+
+/** 已按年月分组的归档列表内使用：`12-13`。 */
+export function formatBlogMonthDay(date: Date): string {
+  const { month, day } = getBlogDateParts(date);
+  return `${month}-${day}`;
+}
+
+/** 两个时间在 Asia/Shanghai 下是否同一天。 */
+export function isSameBlogDay(a: Date, b: Date): boolean {
+  return formatBlogDate(a) === formatBlogDate(b);
+}
