@@ -38,3 +38,23 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  notify-profile:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Trigger profile README sync
+        env:
+          PROFILE_DISPATCH_TOKEN: ${{ secrets.PROFILE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$PROFILE_DISPATCH_TOKEN" ]; then
+            echo "::warning::PROFILE_DISPATCH_TOKEN secret is not configured; skipping zzqDeco/zzqDeco repository_dispatch."
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $PROFILE_DISPATCH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/zzqDeco/zzqDeco/dispatches \
+            -d '{"event_type":"blog-updated"}'

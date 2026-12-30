@@ -3,6 +3,8 @@ import { getVisibleBlogPosts } from '../lib/blog';
 import { SITE_DESCRIPTION, SITE_NAME } from '../lib/site';
 
 export async function GET(context) {
+  // Keep the feed un-truncated: external consumers (e.g. zzqDeco/zzqDeco profile sync)
+  // derive total post count from <item> entries unless reading /stats.json.
   const posts = await getVisibleBlogPosts({ excludeDrafts: true });
 
   return rss({
