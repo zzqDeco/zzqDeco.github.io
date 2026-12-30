@@ -28,7 +28,8 @@
 | `src/pages/blog/page/[page].astro` | 文章归档后续分页 |
 | `src/pages/blog/tag/[tag]/[...page].astro` | tag 筛选归档和分页 |
 | `src/pages/blog/[...slug].astro` | 单篇文章页面 |
-| `src/pages/rss.xml.js` | RSS 输出 |
+| `src/pages/rss.xml.js` | RSS 输出（全量已发布文章，不截断） |
+| `src/pages/stats.json.ts` | 站点统计 JSON（如已发布文章总数 `postCount`） |
 
 共享布局和全局样式分别位于 `src/layouts/BaseLayout.astro` 和 `src/styles/global.css`。`global.css` 是按 cascade 顺序 `@import` 的清单，规则实体按内容域拆分在同目录的 `tokens.css`、`base.css`、`layout.css`、`home.css`、`post-list.css`、`archive.css`、`article.css`、`prose.css`、`profile.css` 中；import 顺序即级联顺序，勿随意重排。响应式断点覆盖就近放在各内容域文件中——每个 `@media` 块紧跟其覆盖的基础规则（平铺写法，未用 CSS 嵌套，避免抬高浏览器基线）；`prefers-reduced-motion` 全局覆盖留在 `base.css`。三处 sticky 顶距（`.inspector-panel`、`.archive-month-label`、TOC 的 `--toc-sticky-top`）统一由 `tokens.css` 的 `--header-offset` 推导，该变量约等于 `.site-header` 的实际高度（含少量余量）。header 在所有宽度下都保持单行（720px 以下隐藏窗口圆点、`~/path` 与 RSS / GitHub 图标，这两个入口移到底部状态栏），因此只有一个值 3.7rem，header 变高时必须同步修改。面板卡片样式（边框 + 圆角 + 面板底色 + 面板阴影）收口为 `layout.css` 末尾的 `.panel` 工具类，组件以 `class="... panel"` 复用；暖调石墨迭代后仅 `article-body` / `comments-panel` / `toc-panel` 保留白 panel，`post-entry`、`hero-console`、`archive-hero`、`article-head` 已去框，改为 `padding + border-bottom` 的 hairline 分隔行；交互元素过渡统一用 `tokens.css` 的 `--transition-interactive`，仅适用于颜色/边框/背景/transform 各 160ms 的原声明，时长或属性集不同的（`.header-nav a`、`.post-entry`、tag chip）保持各自原声明。
 
@@ -79,7 +80,7 @@ Markdown 中使用线上和本地 Astro 都可识别的 root-relative 路径：
 
 ## Deployment
 
-`.github/workflows/deploy.yml` 在 `main` 分支 push 后运行 Astro 构建并部署到 GitHub Pages。部署前本地至少运行：
+`.github/workflows/deploy.yml` 在 `main` 分支 push 后运行 Astro 构建并部署到 GitHub Pages；部署完成后，`notify-profile` job 使用仓库 secret `PROFILE_DISPATCH_TOKEN`（仅授予 `zzqDeco/zzqDeco` 仓库 `Contents: Read and write` 权限的 fine-grained PAT）向 `zzqDeco/zzqDeco` 发送 `repository_dispatch`（`event_type: blog-updated`）以刷新个人主页最新文章（未配置该 secret 时输出 warning 并跳过）。部署前本地至少运行：
 
 ```bash
 npm run build
