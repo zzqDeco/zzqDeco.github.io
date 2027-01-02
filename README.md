@@ -1,61 +1,112 @@
-# zzqDeco Blog
+# zzqDeco.github.io
 
-个人技术博客，基于 Astro 生成静态站点，部署到 GitHub Pages。Markdown 是文章的唯一来源，本地 Blog Editor 只作为写作辅助工具，不参与线上构建。
+[![Deploy to GitHub Pages](https://img.shields.io/github/actions/workflow/status/zzqDeco/zzqDeco.github.io/deploy.yml?branch=main&style=flat-square&label=deploy)](https://github.com/zzqDeco/zzqDeco.github.io/actions/workflows/deploy.yml)
+[![Website](https://img.shields.io/badge/site-zzqdeco.github.io-9a3412?style=flat-square)](https://zzqdeco.github.io)
+[![Astro](https://img.shields.io/badge/Astro-6-1c1917?style=flat-square&logo=astro&logoColor=white)](https://astro.build)
+[![Node.js](https://img.shields.io/badge/Node.js-22.x-427b58?style=flat-square&logo=nodedotjs&logoColor=white)](.nvmrc)
 
-## Project Layout
+Source repository for **[zzqdeco.github.io](https://zzqdeco.github.io)** — a static technical blog built with Astro 6 and published to GitHub Pages.
 
-| Path | Purpose |
-| --- | --- |
-| `src/content/blog/` | 博客 Markdown 源文件 |
-| `src/pages/` | Astro 页面路由 |
-| `src/components/` | 页面组件 |
-| `src/layouts/` | 站点布局 |
-| `src/styles/` | 全局样式 |
-| `public/images/blog/` | 文章图片资源 |
-| `tools/blog-editor/` | 本地 Markdown 编辑器 |
-| `doc/` | 当前项目文档 |
-| `plan/` | 实施计划和已交付变更记录 |
+## Architectural Principles
 
-## Commands
+- **Markdown as the Single Source of Truth**: Articles are authored and versioned as standard Markdown files under `src/content/blog/`, validated at build time through Astro's Content Layer (`src/content.config.ts`) with deterministic tag-slug normalization, collision detection, and reserved-route enforcement.
+- **Zero Client-Framework Runtime**: Pages compile to static HTML and modular CSS with a custom dual-theme Shiki syntax palette (*Warm Graphite*), selective hover prefetching, AST-gated on-demand KaTeX stylesheet loading (`src/lib/math.ts`), and theme-synchronized Giscus discussions.
+- **Reproducible Responsive Image Pipeline**: Raster source masters are archived outside the deployment tree (`assets/img-src/`) and compiled into multi-tier WebP derivatives (`768w`, `1280w`, `1920w`) with automatic lossless fallback. A build-time Rehype plugin (`src/lib/rehype-image-attrs.mjs`) injects dimensions, `srcset`, and priority hints while failing the build on missing local assets.
+- **Strict Production / Tooling Isolation**: A loopback-only authoring workspace (`tools/blog-editor/`) provides WYSIWYG and byte-exact Markdown editing with block-preserving saves, mandatory pre-save diffs, and automated image pipeline execution. It maintains an independent `package.json` and lockfile and is excluded from production builds and deployments.
+
+## Repository Layout
+
+| Path | Responsibility |
+| :--- | :--- |
+| `src/content/blog/` | Markdown article sources with YAML frontmatter |
+| `src/content.config.ts` | Content collection loader and Zod frontmatter schema |
+| `src/pages/` | Static page routes and machine-readable endpoints (`/rss.xml`, `/stats.json`) |
+| `src/components/` | Reusable Astro UI components (navigation, post entries, archive views, Giscus) |
+| `src/layouts/` | Base HTML document shell, Open Graph metadata, and theme initialization |
+| `src/lib/` | Domain logic, AST utilities, Rehype plugins, image manifest, and unit tests |
+| `src/styles/` | Cascade-ordered modular stylesheets (`tokens.css` through `profile.css`) |
+| `public/` | Deployed static assets, favicons, Open Graph defaults, and WebP derivatives |
+| `assets/img-src/` | Non-deployed raster source masters retained for reproducible image builds |
+| `tools/blog-editor/` | Standalone local Markdown authoring server and client (isolated lockfile) |
+| `tools/image-pipeline/` | Python/Pillow multi-tier WebP conversion script and visual QA checklist |
+| `doc/` | Living architecture specifications and operational contracts |
+| `plan/` | Engineering implementation plans and delivery records |
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js**: `>=22.12.0 <23` (pinned in [`.nvmrc`](.nvmrc) and [`package.json`](package.json))
+- **Python 3 + Pillow**: Required only when running the offline image conversion pipeline or uploading raster images via the local editor
+
+### Site Development & Verification
 
 ```bash
-npm install
-npm run dev
-npm run build
-npm run preview
-npm --prefix tools/blog-editor install  # 首次使用编辑器前
-npm run editor
+npm install          # Install site dependencies
+npm run dev          # Start local Astro dev server at http://localhost:4321 (drafts visible)
+npm test             # Run Node.js unit tests (src/lib/*.test.ts)
+npm run build        # Execute prebuild unit tests and build static output into dist/
+npm run preview      # Serve the production build locally
 ```
 
-默认 Node.js 版本要求见 `package.json` 和 `.nvmrc`。
+### Local Authoring Workspace
 
-## Writing
+The local editor is an isolated package and is not installed by the root `npm install`:
 
-文章放在 `src/content/blog/*.md`，frontmatter 遵循 `src/content.config.ts`：
+```bash
+npm --prefix tools/blog-editor install   # Install editor dependencies (first-time setup)
+npm run editor                           # Start local editor at http://127.0.0.1:4322
+npm --prefix tools/blog-editor test      # Run editor unit and site-parity tests
+```
+
+## Content & Asset Conventions
+
+### Frontmatter Schema
+
+Each post in `src/content/blog/**/*.md` conforms to the schema defined in [`src/content.config.ts`](src/content.config.ts):
 
 ```yaml
-title: "Post title"
-description: "Short summary"
-pubDate: 2026-05-16
-updatedDate: 2026-05-16
+---
+title: "Article Title"
+description: "Concise summary used for meta tags and post listings."
+pubDate: "2026-05-16T10:00:00+08:00"
+updatedDate: "2026-05-18T14:30:00+08:00" # Optional
 tags:
-  - Git
-draft: false
+  - Distributed Systems
+  - Paper Reading
+draft: false                              # Filtered out in production builds when true
+image: "/images/blog/example/cover.webp"  # Optional custom Open Graph image
+---
 ```
 
-原图母版存放在 `assets/img-src/blog/<slug>/`，经 `tools/image-pipeline/convert_images.py` 生成多档 WebP 到 `public/images/blog/<slug>/` 并更新 `src/lib/image-manifest.json`。文章中使用 root-relative 路径：
+Build-time invariants enforced by [`src/lib/blog.ts`](src/lib/blog.ts):
 
-```md
-![alt](/images/blog/<slug>/<file>.webp)
+- Leading article ID segments `page` and `tag` are reserved for pagination and tag routes and will fail the build if used.
+- Distinct tag names that normalize (trim, lowercase, Unicode NFKC) to the same URL slug are rejected at build time to prevent route collisions.
+
+### Image Workflow
+
+Markdown articles reference root-relative optimized WebP paths:
+
+```markdown
+![Diagram caption](/images/blog/<slug>/<figure>.webp)
 ```
 
-本地写作可以运行 `npm run editor`，打开 `http://127.0.0.1:4322`。编辑器会读取和保存 `src/content/blog/`，上传光栅图片时会自动保存原图至 `assets/img-src/blog/<slug>/` 并调用图片管线生成多档 WebP 与更新 manifest。
+- **Via Local Editor**: Uploading a raster asset (`png`, `jpg`, `webp`) archives the original file under `assets/img-src/blog/<slug>/`, runs `tools/image-pipeline/convert_images.py` to emit responsive WebP tiers into `public/images/blog/<slug>/`, updates `src/lib/image-manifest.json`, and inserts the `.webp` URL automatically.
+- **Via CLI**: Place raster masters in `assets/img-src/blog/<slug>/` and execute `tools/image-pipeline/convert_images.py` directly (see [`tools/image-pipeline/README.md`](tools/image-pipeline/README.md) for CLI options). Do not commit unoptimized raster masters directly under `public/`.
 
-## Deployment
+## Continuous Deployment
 
-推送到 `main` 后，`.github/workflows/deploy.yml` 会构建 Astro 站点并部署到 GitHub Pages。
+Pushes to `main` (and manual `workflow_dispatch` triggers) run [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+
+1. **Build & Test**: Performs a sparse checkout (skipping `assets/img-src/` masters), executes the unit test suite via `prebuild`, and builds the static site on Node.js 22.
+2. **Pages Publish**: Deploys `dist/`—including the un-truncated RSS feed (`/rss.xml`), publication statistics (`/stats.json`), and sitemap—to GitHub Pages.
+3. **Profile Synchronization**: Once Pages deployment succeeds, the `notify-profile` job sends a `blog-updated` `repository_dispatch` event to [`zzqDeco/zzqDeco`](https://github.com/zzqDeco/zzqDeco) so the GitHub profile README reflects new publications immediately.
 
 ## Documentation
 
-- [Project documentation](doc/README.md)
-- [Implementation plan index](plan/README.md)
+- [Documentation Index](doc/README.md)
+- [System Architecture & Visual Conventions](doc/architecture.md)
+- [Local Blog Editor Architecture](doc/blog-editor.md) · [Editor Usage Guide](tools/blog-editor/README.md)
+- [Image Optimization Pipeline](tools/image-pipeline/README.md)
+- [Implementation Plan Index](plan/README.md)
